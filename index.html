@@ -135,6 +135,13 @@ details.sec>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 .rkey button:hover,.rkey button:focus-visible{background:#ffffff10}
 .rkey b{font-weight:400;margin-left:auto;padding-left:10px;font-variant-numeric:tabular-nums;color:#dbe4f0}
 .rkey small{color:var(--muted);font-size:11px}
+.strip .rkey{position:static;display:flex;align-items:center;gap:0;background:none;box-shadow:none;min-width:0;padding:10px 12px;border-right:1px solid var(--line);flex:none;white-space:nowrap;z-index:auto;font-size:13px}
+.strip .rkey h4{margin:0 8px 0 4px;white-space:nowrap}
+.strip .rkey button{width:auto;min-height:0;padding:2px 6px}
+.strip .ov{gap:6px}
+.ovr{display:flex;gap:16px;align-items:center;font-variant-numeric:tabular-nums}
+.ovr>span{display:flex;gap:7px;align-items:baseline}
+.ovr b{font-weight:400;font-size:19px;color:#fff}
 .counts{position:absolute;right:28px;bottom:22px;display:flex;gap:18px;color:var(--muted);font-variant-numeric:tabular-nums;z-index:9}
 .counts span{display:flex;gap:7px;align-items:center}
 .note{position:absolute;left:44px;bottom:22px;right:220px;color:var(--muted);font-size:13px;z-index:6}
@@ -264,8 +271,7 @@ td.na{color:#5d6b80}
  .strip .ico{padding:10px 12px!important}.strip .nm{flex-basis:calc(100% - 60px)!important}
  .key{right:64px;top:12px}
  .rkey{right:12px;bottom:34px;min-width:0}.rkey h4{display:none}
- body:has(.rkey:not([hidden])) .note{right:186px}
- .tools{right:12px;top:12px}.counts{right:12px;bottom:10px}.note{left:12px;bottom:40px;right:12px}
+  .tools{right:12px;top:12px}.counts{right:12px;bottom:10px}.note{left:12px;bottom:40px;right:12px}
  .tbl{padding:16px 12px 60px}
 }
 @media(max-width:600px){.panels{left:8px;right:64px;top:8px;bottom:auto;width:auto;max-height:46%}}
@@ -407,8 +413,9 @@ function sidebar(){
 
 /* ---------- strip ---------- */
 function strip(){
- const s=$('strip');
+ const s=$('strip'),rk=$('rkey'); // the degree legend lives in the header in detail view, so keep its element across rebuilds
  if(st.view==='global'){
+  document.querySelector('.main').appendChild(rk);
   const c={};E.forEach(e=>c[e.t]=(c[e.t]||0)+1);
   s.innerHTML=`<div class="cell sum"><span class="big" style="font-size:19px">global network</span><span class="lbl">summary</span></div>
   <div class="cell tot"><span class="big">${nf.format(Rr.length)}</span><span class="lbl">relationships</span></div>
@@ -417,8 +424,10 @@ function strip(){
  }else{
   const e=E[st.origin];
   s.innerHTML=`<div class="cell ico" style="padding-inline:28px">${icon(e.t,'#fff',26)}</div>`+
-   `<div class="cell nm" style="flex:1 1 auto"><span style="font-size:17px">${esc(e.name)} ${e.s==='deceased'?'<span class="lbl">(deceased)</span>':''}</span><span class="lbl">${esc(e.nat)||NAMES[e.t]}</span></div>`+
+   `<div class="cell nm" style="flex:0 1 auto"><span style="font-size:17px">${esc(e.name)} ${e.s==='deceased'?'<span class="lbl">(deceased)</span>':''}</span><span class="lbl">${esc(e.nat)||NAMES[e.t]}</span></div>`+
+   `<div class="cell ov" id="netov"></div><span id="rkSlot"></span>`+
    facts(e).map(([k,v])=>`<div class="cell"><span class="lbl">${esc(k)}</span><span>${v}</span></div>`).join('');
+  $('rkSlot').replaceWith(rk);
  }
 }
 function facts(e){
@@ -851,7 +860,10 @@ function drawDetail(W,H){
  const hidden=st.rel.size<REL.length||st.ent.size<6||st.src.size<4;
  $('note').innerHTML=B.trunc||etrunc?`showing <b>${nf.format(nodes.length)}</b> of <b>${nf.format(full)}</b> entities within ${st.deg} degrees, the best connected at each degree${etrunc?` and ${nf.format(edges.length)} relationships`:''}. lower the degree or hide types to see the rest.`
   :`${nodes.length<2?'no connected entities match the current filters. ':''}hover or select an entity to hold the map still; double-click an entity to make it the origin.${hidden?' some types are hidden.':''}`;
- $('counts').innerHTML=`<span title="entities">${icon('company','#9fb2cb',12)}${icon('individual','#9fb2cb',12)} ${nf.format(nodes.length)}</span><span title="relationships">${lines()} ${nf.format(edges.length)}</span>`;
+ const netEl=$('netov'),og=E[st.origin];
+ if(netEl&&og){const cg=E.find(e=>e.t==='conglomerate'&&e.net===og.net)||og;
+  netEl.innerHTML=`<span class="lbl">${esc(cg.name)} network overview</span><span class="ovr"><span title="entities">${icon('company','#9fb2cb',12)}${icon('individual','#9fb2cb',12)}<b>${nf.format(nodes.length)}</b><span class="lbl">icons</span></span><span title="relationships">${lines()}<b>${nf.format(edges.length)}</b><span class="lbl">lines</span></span></span>`}
+ $('counts').innerHTML=''; // the global bottom counts are replaced by the header in detail view
 }
 
 /* ---------- investigate: computed signals, questions, moves and an optional reading by Claude ---------- */
@@ -1674,11 +1686,11 @@ Return JSON only: {"name": short role name, "purpose": one sentence in their ter
 function ringKey(B,B0){
  const el=$('rkey');el.hidden=!!st.table;
  const shown=d3.rollup(B.q,v=>v.length,id=>B.dist.get(id)),all=d3.rollup(B0.q,v=>v.length,id=>B0.dist.get(id));
- const maxD=d3.max(shown.keys())||0;
+ const maxD=5; // always first to fifth degree, even when a ring is empty
  const glyph=d=>`<svg width="26" height="26" viewBox="-13 -13 26 26" aria-hidden="true">${d3.range(1,maxD+1).map(i=>`<circle r="${2.5+i*(10/maxD)}" fill="none" stroke="${i===d?'#c9dcf0':'#6f89aa'}" stroke-opacity="${i===d?1:.35}" stroke-width="${i===d?1.6:.8}"/>`).join('')}<circle r="1.8" fill="${d===0?'#fff':'#9fb2cb'}"/></svg>`;
  const row=(d,label)=>{const n=shown.get(d)||0,a=all.get(d)||0;
-  return`<button data-d="${d}" aria-label="${label}: ${n} entities${a>n?` of ${a}`:''}">${glyph(d)}<span>${label}</span><b>${nf.format(n)}${a>n?`<small> / ${nf.format(a)}</small>`:''}</b></button>`};
- el.innerHTML=`<h4>degrees of separation</h4>`+row(0,'centre')+d3.range(1,maxD+1).map(d=>row(d,ord(d)+' degree')).join('');
+  return`<button data-d="${d}" aria-label="${label} degree: ${n} entities${a>n?` of ${a}`:''}">${glyph(d)}<span>${label}</span><b>${nf.format(n)}${a>n?`<small> / ${nf.format(a)}</small>`:''}</b></button>`};
+ el.innerHTML=`<h4>degrees of separation</h4>`+d3.range(1,maxD+1).map(d=>row(d,ord(d))).join('');
  el.querySelectorAll('button').forEach(b=>{const d=+b.dataset.d;
   const on=()=>scene&&scene.hiDeg&&scene.hiDeg(d),off=()=>{scene&&scene.hiDeg&&scene.hiDeg(null)};
   b.onmouseenter=on;b.onfocus=on;b.onmouseleave=off;b.onblur=off;});
@@ -1716,10 +1728,10 @@ function panelsNet(d){
  const by=Object.entries(d.by).sort((x,y)=>y[1]-x[1]);
  $('panels').innerHTML=card(a)+`<div class="link" style="--c:#fff"><span class="box" style="position:relative;left:-18px;margin-right:-24px">${nf.format(d.n)}</span><span class="tally" role="list" aria-label="relationships by type, largest first">${by.map(([t,n])=>`<b role="listitem" style="--c:var(--${t})">${nf.format(n)}</b><span style="--c:var(--${t})">${esc(t)}</span>`).join('')}</span></div>`+card(b);bindPanels();
 }
-function panelsEnt(n,withThread){$('panels').innerHTML=(withThread&&st.pins.length?threadHead():'')+card(n.e,n.d);bindTH();bindPanels()}
+function panelsEnt(n,withThread){$('panels').innerHTML=(withThread&&st.pins.length?threadChain():'')+card(n.e,n.d);bindTH();bindPanels()}
 function panelsRel(l){
  const r=l.r,a=E[r.a],b=E[r.b],da=cur.B.dist.get(r.a),db=cur.B.dist.get(r.b);
- $('panels').innerHTML=card(a,da)+`<div class="link" style="--c:var(--${r.t})">${chip(r.t,r.l,r.det)}<span class="lbl" style="margin-left:14px;font-size:12px">${esc(r.t)} · ${esc(r.src)} source</span></div>`+card(b,db)+`<p style="margin:8px 0 0;flex:none"><button class="tbtn" data-inv="${r.a},${r.b}">consider this relationship</button></p>`;bindPanels();
+ $('panels').innerHTML=(st.pins.length?threadChain():'')+card(a,da)+`<div class="link" style="--c:var(--${r.t})">${chip(r.t,r.l,r.det)}<span class="lbl" style="margin-left:14px;font-size:12px">${esc(r.t)} · ${esc(r.src)} source</span></div>`+card(b,db)+`<p style="margin:8px 0 0;flex:none"><button class="tbtn" data-inv="${r.a},${r.b}">consider this relationship</button></p>`;bindTH();bindPanels();
 }
 function clearSel(){st.sel=null;$('panels').innerHTML='';st._hl&&st._hl(null);if(st.pins.length&&st.view==='detail')panelsThread();refit()}
 /* ---------- threads ---------- */
@@ -1738,8 +1750,8 @@ function threadHead(){
  <div class="tacts"><button class="tbtn go" id="invBtn">consider this thread</button><button class="tbtn" id="clrBtn">clear</button></div></div>`;
 }
 function bindTH(){const a=$('invBtn'),c=$('clrBtn');if(a)a.onclick=openInvestigate;if(c)c.onclick=clearPins}
-function panelsThread(){
- const t=scene.thread||scene.threadOf();if(!t.pins.length){$('panels').innerHTML='';return}
+function threadChain(){ // the pinned entities and the routes that join them, as one list
+ const t=scene.thread||scene.threadOf();if(!t.pins.length)return '';
  let h=threadHead();
  t.pins.forEach((p,i)=>{
   if(i){const pa=t.paths.find(x=>x.to===p);
@@ -1749,8 +1761,9 @@ function panelsThread(){
    else h+=`<div class="link tpath" style="--c:#ff8c00"><span class="lbl tv">already on the thread's route</span></div>`;}
   h+=card(p.e,p.d);
  });
- $('panels').innerHTML=h;bindTH();bindPanels();
+ return h;
 }
+function panelsThread(){const h=threadChain();if(!h){$('panels').innerHTML='';return}$('panels').innerHTML=h;bindTH();bindPanels()}
 
 /* ---------- table alternative ---------- */
 function renderTable(){
