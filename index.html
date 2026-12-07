@@ -1760,7 +1760,7 @@ function clearPins(){st.pins=[];if(scene&&scene.showThread)scene.showThread();$(
 function threadHead(){
  const t=scene.thread||scene.threadOf();
  return`<div class="thead"><div><b>thread</b> · ${t.pins.length} pinned · ${t.rels.length} ${t.rels.length===1?'relationship':'relationships'}${t.missing.length?` · ${t.missing.length} off this map`:''}</div>
- <div class="tacts"><button class="tbtn go" id="invBtn">consider this thread</button><button class="tbtn" id="clrBtn">clear</button></div></div>`;
+ <div class="tacts"><button class="tbtn go" id="invBtn">explore this thread</button><button class="tbtn" id="clrBtn">clear</button></div></div>`;
 }
 function bindTH(){const a=$('invBtn'),c=$('clrBtn');if(a)a.onclick=openInvestigate;if(c)c.onclick=clearPins}
 function threadChain(){ // the pinned entities and the routes that join them, as one list
