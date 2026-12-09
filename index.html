@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Strata</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2032%2032%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%23283246%27%2F%3E%3Cg%20stroke%3D%27%239fb2cb%27%20stroke-width%3D%271.5%27%3E%3Cline%20x1%3D%2716%27%20y1%3D%2716%27%20x2%3D%278%27%20y2%3D%279%27%2F%3E%3Cline%20x1%3D%2716%27%20y1%3D%2716%27%20x2%3D%2725%27%20y2%3D%2710%27%2F%3E%3Cline%20x1%3D%2716%27%20y1%3D%2716%27%20x2%3D%2711%27%20y2%3D%2725%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%274.5%27%20fill%3D%27%23ff8c00%27%2F%3E%3Ccircle%20cx%3D%278%27%20cy%3D%279%27%20r%3D%272.5%27%20fill%3D%27%23fff%27%2F%3E%3Ccircle%20cx%3D%2725%27%20cy%3D%2710%27%20r%3D%272.5%27%20fill%3D%27%23fff%27%2F%3E%3Ccircle%20cx%3D%2711%27%20cy%3D%2725%27%20r%3D%272.5%27%20fill%3D%27%23fff%27%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500;600&display=swap">
 <style>
@@ -142,6 +143,8 @@ details.sec>summary:focus-visible{outline:2px solid var(--accent);outline-offset
 .strip .rkey .dl{min-width:2.6em;color:var(--muted);font-size:13px}
 .strip .rkey b{font-size:16px;line-height:1;color:#fff;font-weight:400;min-width:1.4em;text-align:right;font-variant-numeric:tabular-nums}
 .strip .rkey small{font-size:12px}
+.rings{pointer-events:none}
+svg.dim path{pointer-events:none}
 .strip .ov{justify-content:flex-start;padding-top:14px;padding-bottom:14px;gap:8px}
 .strip .hd{font-size:13px;line-height:1.2;color:var(--muted);white-space:nowrap}
 .strip .ovr{gap:18px}
@@ -258,7 +261,7 @@ td.na{color:#5d6b80}
 .lzpre button{background:none;border:1px solid #c5cfdb;color:#33445c;border-radius:16px;padding:0 10px;min-height:32px;cursor:pointer;font:inherit;font-size:12.5px}
 .lzpre button[aria-pressed=true]{background:#425677;color:#fff;border-color:#425677}
 .lzl{font-size:12.5px;color:#5b6d86}
-.lens textarea{background:#fff;width:100%;font:inherit;font-size:14px;border:1px solid #c5cfdb;border-radius:4px;padding:6px 8px;color:#33445c;resize:vertical;margin-top:4px}
+.lens textarea{background:#fff;width:100%;font-family:var(--f);font-size:14px;border:1px solid #c5cfdb;border-radius:4px;padding:6px 8px;color:#33445c;resize:vertical;margin-top:4px}
 #lzq{display:block;box-sizing:border-box;width:100%;min-height:84px;margin:6px 0 0;padding:10px 12px;background:#fff;color:#1b2431;border:1px solid #c5cfdb;border-radius:12px;font:inherit;font-size:13px;line-height:1.5;resize:vertical;transition:border-color .15s,box-shadow .15s}
 #lzq::placeholder{color:#7d8ca3;opacity:1}
 #lzq:hover{border-color:#9fb2cb}
@@ -781,7 +784,7 @@ function drawDetail(W,H){
    if(st.sel&&st.sel.node===s.node)adj[s.node.id].forEach(r=>{if(lmap.has(r.i)){Ls.push(r);N.add(r.a);N.add(r.b)}});
    tags.push({n:s.node,dy:-16});lockOn([s.node])}
   else if(!trace){setTrace(null);Ls=[s.link.r];N.add(s.link.r.a).add(s.link.r.b);tags.push({n:s.link.s,dy:-16},{n:s.link.t,dy:30});lockOn([s.link.s,s.link.t])}
-  hot=new Set(Ls.map(r=>r.i));ep.filter(l=>hot.has(l.r.i)).classed('on',true).raise();nd.filter(n=>N.has(n.id)).classed('on',true);
+  hot=new Set(Ls.map(r=>r.i));ep.filter(l=>hot.has(l.r.i)).classed('on',true).raise();nd.filter(n=>N.has(n.id)).classed('on',true);d3.select(nd.node().parentNode).raise(); // nodes stay clickable above the thread's links
   scene.dirty=true;pushFx({on:N,hot,tags:tags.map(t=>t.n.id)});
  }
  function route(from,to){ // shortest route over the relationships drawn right now
@@ -813,10 +816,10 @@ function drawDetail(W,H){
   if(!t.pins.length){hl(null);return}
   svg.node().classList.add('dim');st.focus={thread:true};
   const N=new Set(t.nodes.map(n=>n.id));hot=new Set(t.rels.map(r=>r.i));
-  ep.filter(l=>hot.has(l.r.i)).classed('on',true).raise();nd.filter(n=>N.has(n.id)).classed('on',true);
+  ep.filter(l=>hot.has(l.r.i)).classed('on',true).raise();nd.filter(n=>N.has(n.id)).classed('on',true);d3.select(nd.node().parentNode).raise(); // nodes stay clickable above the thread's links
   tags=t.pins.map((p,i)=>({n:p,dy:i%2?30:-16}));lockOn(t.nodes);pushFx({on:N,hot,tags:t.pins.map(p=>p.id)});
   const k=t.rels.length;
-  setTrace(`thread of <b>${t.pins.length}</b> pinned ${t.pins.length===1?'entity':'entities'} joined by <b>${k}</b> ${k===1?'relationship':'relationships'}${t.loose.length?`; ${t.loose.length} with no visible route`:''}. shift-click to add or remove; hover traces to the last pin.`);
+  setTrace(`thread of <b>${t.pins.length}</b> pinned ${t.pins.length===1?'entity':'entities'} joined by <b>${k}</b> ${k===1?'relationship':'relationships'}${t.loose.length?`; ${t.loose.length} with no visible route`:''}. click to add or remove; hover traces to the last pin.`);
   scene.dirty=true;
  }
  function showRels(ids){ // highlight cited relationships coming back from Investigate
@@ -824,7 +827,7 @@ function drawDetail(W,H){
   ep.classed('on',false);nd.classed('on',false);L.ag.selectAll('*').remove();tags=[];
   svg.node().classList.add('dim');st.focus={rels:true};
   hot=new Set(vis);const N=new Set();vis.forEach(i=>{N.add(Rr[i].a);N.add(Rr[i].b)});
-  ep.filter(l=>hot.has(l.r.i)).classed('on',true).raise();nd.filter(n=>N.has(n.id)).classed('on',true);
+  ep.filter(l=>hot.has(l.r.i)).classed('on',true).raise();nd.filter(n=>N.has(n.id)).classed('on',true);d3.select(nd.node().parentNode).raise(); // nodes stay clickable above the thread's links
   lockOn([...N].map(id=>byId.get(id)).filter(Boolean));pushFx({on:N,hot,tags:[]});
   setTrace(`showing <b>${vis.length}</b> cited ${vis.length===1?'relationship':'relationships'}${ids.length>vis.length?` (${ids.length-vis.length} not on this map: raise the degree or show more types)`:''}. press escape to return to the thread.`);
   scene.dirty=true;
