@@ -25,6 +25,10 @@ body{margin:0;background:var(--map);color:var(--ink);font:15px/1.45 var(--f);ove
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .app{display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:88px minmax(0,1fr);height:100vh}
+.strip{grid-column:1 / -1;grid-row:1}
+.leftcol{grid-column:1;grid-row:2;display:flex;flex-direction:column;min-height:0}
+.leftcol .search{flex:none;height:88px}
+.main{grid-column:2;grid-row:2}
 .search{background:var(--band);display:flex;align-items:center;padding:0 22px;position:relative}
 .search input{flex:1;background:none;border:0;font-size:16px;color:#fff;height:44px;outline:none}
 .search input::placeholder{color:#dbe4f0}
@@ -34,7 +38,8 @@ button,input{font:inherit;color:inherit}
 .sugg li{display:flex;gap:10px;align-items:center;padding:9px 22px;cursor:pointer}
 .sugg li[aria-selected=true],.sugg li:hover{background:var(--band)}
 .sugg small{color:var(--muted);margin-left:auto;white-space:nowrap}
-.side{grid-row:2;background:var(--side);color:var(--side-ink);overflow:auto;padding:26px 26px 18px}
+.side{flex:1 1 auto;min-height:0;background:var(--side);color:var(--side-ink);overflow:auto;padding:26px 26px 18px}
+.hint.lead{margin:0 0 10px;padding-top:16px;border-top:1px solid #dfe4ea}
 .side h1{font-size:19px;line-height:1.3;font-weight:600;margin:0 0 18px;color:var(--band)}
 .side p{margin:0 0 14px;color:var(--side-ink)}
 .sec{margin:0 0 18px}
@@ -281,7 +286,7 @@ td.na{color:#5d6b80}
 @media(max-width:860px){
  body{overflow:auto}
  .app{grid-template-columns:1fr;grid-template-rows:72px auto minmax(70vh,1fr) auto;height:auto;min-height:100vh}
- .search{grid-row:1}.strip{grid-row:2}.main{grid-row:3;min-height:70vh}.side{grid-row:4}
+ .leftcol{display:contents}.search{grid-row:2;height:64px}.strip{grid-row:1}.main{grid-row:3;grid-column:auto;min-height:70vh}.side{grid-row:4}
  .sugg{top:72px}
  .strip{flex-wrap:wrap}.strip .cell{padding:10px 16px;white-space:normal;border-right:0}.strip .nm{flex-basis:calc(100% - 80px)!important}.strip .ct{grid-template-columns:repeat(2,auto)}
  .strip .ico{padding:10px 12px!important}.strip .nm{flex-basis:calc(100% - 60px)!important}
@@ -314,19 +319,20 @@ td.na{color:#5d6b80}
  </defs>
 </svg>
 <div class="app">
+ <header class="strip" id="strip" aria-live="polite"></header>
+ <div class="leftcol">
  <div class="search" role="search">
   <label for="q" class="vh" hidden>search</label>
   <input id="q" type="search" autocomplete="off" placeholder="search for a network" role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list" aria-label="search entities">
   <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="2.2" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M14 14l5.5 5.5"/></svg>
   <ul id="sugg" class="sugg" role="listbox" hidden></ul>
  </div>
- <header class="strip" id="strip" aria-live="polite"></header>
  <aside class="side" id="side"></aside>
+ </div>
  <main class="main" id="main">
   <svg id="map" role="img" aria-label="network map"></svg>
   <div class="panels" id="panels" aria-live="polite"></div>
   <nav class="tools" aria-label="views">
-   <button id="keyBtn" aria-label="legend" aria-expanded="false" aria-controls="key"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke-width="2" aria-hidden="true"><path d="M3 6h16" stroke="#ff5c75"/><path d="M3 11h16" stroke="#007efc"/><path d="M3 16h16" stroke="#ff8c00"/></svg></button>
    <button id="home" aria-label="conglomerate view"><svg width="22" height="22" viewBox="-9 -9 18 18" fill="#27303e"><use href="#s-conglomerate"/></svg></button>
    <button id="v3Btn" aria-label="view in 3D" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#27303e" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M11 3l7 4v8l-7 4-7-4V7z"/><path d="M4 7l7 4 7-4M11 11v8"/></svg></button>
    <button id="tableBtn" aria-label="table view" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="#27303e" stroke-width="1.5" aria-hidden="true"><rect x="3.5" y="4.5" width="15" height="13" rx="1.5"/><rect x="3.5" y="4.5" width="15" height="3.5" rx="1.5" fill="#27303e"/><path d="M3.5 11.5h15M3.5 14.5h15M9 8v9.5"/></svg></button>
@@ -391,8 +397,6 @@ function init(d){
  $('home').onclick=()=>go('global');
  buildKey();
  $('invBack').onclick=closeInvestigate;
- try{if(localStorage.getItem('dr-key')==='1')toggleKey(true)}catch(e){}
- $('keyBtn').onclick=()=>toggleKey();
  $('v3Btn').onclick=()=>toggle3d();$('ixBtn').onclick=()=>toggleIndex();
  $('tableBtn').onclick=()=>{if(V3.on)toggle3d(false);if(IX.on)toggleIndex(false);st.table=!st.table;const b=$('tableBtn');b.setAttribute('aria-pressed',st.table);b.setAttribute('aria-label',st.table?'back to the map':'table view');b.innerHTML=st.table?MAPI:TBLI;renderTable()};
  addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('inv').hidden)closeInvestigate();else if(IX.on)toggleIndex(false);else clearSel()}});
@@ -415,11 +419,11 @@ function sidebar(){
  const line=(c,dash,w=1.4)=>`<svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke="${c}" stroke-width="${w}" stroke-dasharray="${dash}"/></svg>`;
  const filt=
  sec('deg','degree of separation',`<div class="deg"><input id="deg" type="range" min="1" max="5" step="1" value="${st.deg}" aria-label="degree of separation"><output id="dego">${st.deg}</output></div>`)+
+ `<p class="hint lead">select an item to show or hide it.</p>`+
  sec('ent','entities',`<div class="leg">${ENT.map(k=>legBtn('ent',k,icon(k,0,16,'#33445c'),NAMES[k])).join('')}</div>`)+
  sec('grp','groups',`<div class="leg">${GRP.map(k=>legBtn('ent',k,icon(k,0,16,'#33445c'),NAMES[k])).join('')}</div>`)+
- sec('rel','relationship',`<div class="leg">${REL.map(k=>legBtn('rel',k,line(`var(--${k})`,''),k)).join('')}</div><p class="hint">select an item to show or hide it.</p>`)+
- sec('src','source',`<div class="leg">${Object.keys(SRC).map(k=>legBtn('src',k,line('#33445c',SRC[k],1.2),k)).join('')}</div>`)+
- sec('thr','threads',`<p style="font-size:13px;margin:0">shift-click entities (or use the + on a card) to pin them into a thread, then investigate how they connect.</p>`);
+ sec('rel','relationship',`<div class="leg">${REL.map(k=>legBtn('rel',k,line(`var(--${k})`,''),k)).join('')}</div>`)+
+ sec('src','source',`<div class="leg">${Object.keys(SRC).map(k=>legBtn('src',k,line('#33445c',SRC[k],1.2),k)).join('')}</div>`);
  s.innerHTML=lensPanel(sec)+(st.view==='global'?intro:filt)+`<p class="foot">Prototype. Every entity and relationship here is fictional, generated with seed ${D.meta.seed} on ${new Date(D.meta.generated).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}. Strata, a prototype. Design after the Datarama mapping tool assets pack (2016).</p>`;
  bindLens();lensChip();
  s.querySelectorAll('details.sec').forEach(d=>d.addEventListener('toggle',()=>{d.open?st.closed.delete(d.dataset.sec):st.closed.add(d.dataset.sec)}));
@@ -438,11 +442,13 @@ function strip(){
   <div class="cell tot"><span class="big">${nf.format(E.length)}</span><span class="lbl">entities</span></div>
   <div class="cell ct">${['conglomerate','family','government','company','individual','organisation'].map(k=>`<span>${icon(k)}<span class="lbl">${PLUR[k]}</span><b>${nf.format(c[k]||0)}</b></span>`).join('')}</div>`;
  }else{
-  const e=E[st.origin];
+  const e=E[st.origin],fx=facts(e),lead=fx.filter(([k])=>k==='country'||k==='nationality'||k==='status'),tail=fx.filter(x=>!lead.includes(x));
+  const cellOf=([k,v])=>`<div class="cell"><span class="lbl">${esc(k)}</span><span>${v}</span></div>`;
   s.innerHTML=`<div class="cell ico" style="padding-inline:28px">${icon(e.t,'#fff',26)}</div>`+
    `<div class="cell nm" style="flex:none"><span style="font-size:17px;white-space:nowrap">${esc(e.name)} ${e.s==='deceased'?'<span class="lbl">(deceased)</span>':''}</span><span class="lbl">${esc(e.nat)||NAMES[e.t]}</span></div>`+
+   lead.map(cellOf).join('')+
    `<div class="cell ov" id="netov"></div><span id="rkSlot"></span>`+
-   facts(e).map(([k,v])=>`<div class="cell"><span class="lbl">${esc(k)}</span><span>${v}</span></div>`).join('');
+   tail.map(cellOf).join('');
   $('rkSlot').replaceWith(rk);
  }
 }
@@ -883,7 +889,7 @@ function drawDetail(W,H){
   :`${nodes.length<2?'no connected entities match the current filters. ':''}hover or select an entity to hold the map still; double-click an entity to make it the origin.${hidden?' some types are hidden.':''}`;
  const netEl=$('netov'),og=E[st.origin];
  if(netEl&&og){
-  netEl.innerHTML=`<span class="hd">network overview</span><span class="ovr"><span title="entities">${icon('company','#9fb2cb',14)}${icon('individual','#9fb2cb',14)}<b>${nf.format(nodes.length)}</b><span class="lbl">icons</span></span><span title="relationships">${lines()}<b>${nf.format(edges.length)}</b><span class="lbl">lines</span></span></span>`}
+  netEl.innerHTML=`<span class="hd">network overview</span><span class="ovr"><span title="entities">${icon('company','#9fb2cb',14)}${icon('individual','#9fb2cb',14)}<b>${nf.format((netCount[og.net]||{}).n||nodes.length)}</b><span class="lbl">entities</span></span><span title="relationships">${lines()}<b>${nf.format(edges.length)}</b><span class="lbl">relationships</span></span></span>`}
  $('counts').innerHTML=''; // the global bottom counts are replaced by the header in detail view
 }
 
@@ -1172,7 +1178,7 @@ function buildSheet(jsPDF,layout,fonts){
   need(26);const fy=y,fw=col.w/3;figs.forEach(([n,l],i)=>{const x=col.x+i*fw;doc.setFillColor(...[C.t1,C.t2,C.t1][i]);doc.rect(x,fy,fw-3,22,'F');font('light');doc.setFontSize(22);doc.setTextColor(...C.navy);doc.text(String(n),x+4,fy+9.5);font('normal');doc.setFontSize(7.6);doc.setTextColor(...C.muted);doc.splitTextToSize(l,fw-10).forEach((r,k)=>doc.text(r,x+4,fy+14.5+k*3.3))});y=fy+28;
  }
  // ---------- Strata's reading
- if(ai&&ai.state==='done'){section("Strata's reading",'Written by Strata (powered by Claude) from the cited links only; check before relying on it.');
+ if(ai&&ai.state==='done'){section("Strata's reading",'Written by Strata from the cited links only; check before relying on it.');
   if(layout!=='A'){}if(ai.r.summary)text(ai.r.summary,{size:10.5,gap:2});ai.r.observations.forEach(o=>text('•  '+o.text+(o.confidence?` [${o.confidence}]`:''),{size:10,indent:2,gap:1.2}));y+=2}
  // ---------- observations
  section('Observations',`${sig.obs.length} of 10 checks found something`);
@@ -1214,7 +1220,7 @@ function aiBlock(ai){
  if(ai.state==='busy')return`<h3>Strata's reading</h3><p class="imuted">reading the thread and its signals…</p>`;
  if(ai.state==='error')return`<h3>Strata's reading</h3><p class="imuted">${esc(ai.msg)}</p>`;
  const r=ai.r;
- return`<h3>Strata's reading</h3><p class="imuted">written by Strata (powered by Claude) from the cited links only; check before relying on it.</p>
+ return`<h3>Strata's reading</h3><p class="imuted">written by Strata from the cited links only; check before relying on it.</p>
  <p class="aisum">${esc(r.summary||'')}</p>
  ${r.observations.length?`<ul class="aiobs">${r.observations.map(o=>`<li><p>${esc(o.text)}</p><div class="iacts">${citeBtn(o.cites)}<span class="imuted">${esc(o.confidence||'')}</span></div></li>`).join('')}</ul>`:''}
  ${r.questions.length?`<p class="imuted" style="margin:10px 0 4px">Strata's further questions</p><ul class="aiq">${r.questions.map(q=>`<li>${esc(q.text)} <span class="qa ${q.answerable}">${esc(ANS[q.answerable]||'')}</span>${q.source?` <span class="imuted">${esc(q.source)}</span>`:''}</li>`).join('')}</ul>`:''}
@@ -1223,7 +1229,7 @@ function aiBlock(ai){
 function bindAI(){
  sampler().then(s=>{
   const b=$('aiBtn'),n=$('aiNote');if(!b)return;
-  if(!s){b.disabled=true;b.title='Strata\'s reading runs on Claude, which only the claude.ai version of the prototype can reach';if(n)n.textContent='Available in the claude.ai version; this copy shows the computed checks';return}
+  if(!s){b.disabled=true;b.title='Strata\'s reading runs on Strata, which only the claude.ai version of the prototype can reach';if(n)n.textContent='Available in the claude.ai version; this copy shows the computed checks';return}
   b.disabled=invState.ai&&invState.ai.state==='busy';b.onclick=()=>askClaude(s);
  });
 }
@@ -1683,7 +1689,7 @@ function bindLens(){
  document.querySelectorAll('[data-lens]').forEach(b=>b.onclick=()=>applyLens(LENSES[b.dataset.lens]));
  const go=$('lzGo'),note=$('lzNote'),q=$('lzq');if(!go)return;
  q.oninput=()=>{st.lensQ=q.value};
- sampler().then(s=>{if(!s){go.disabled=true;note.textContent='composing runs on Claude, which only the claude.ai version of this prototype can reach. the four presets work everywhere.';return}
+ sampler().then(s=>{if(!s){go.disabled=true;note.textContent='composing runs on Strata, which only the claude.ai version of this prototype can reach. the four presets work everywhere.';return}
   go.onclick=()=>composeLens(s,q.value)});
 }
 async function composeLens(sample,text){
